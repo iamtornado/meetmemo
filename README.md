@@ -44,7 +44,7 @@ flowchart LR
     UI --> API
     API --> W
   end
-  subgraph gpu [AI server e.g. 10.27.6.1]
+  subgraph gpu [AI server e.g. gpu.example.com]
     ASR[SenseVoice :8003]
     DIA[pyannote :8002]
     VLLM[vLLM :8000]
@@ -68,7 +68,7 @@ flowchart LR
 | 4 | SenseVoice (**8003**) + diarizer (**8002**) — shared when VRAM allows |
 | 5–7 | spare |
 
-vLLM served model name should match LiteLLM upstream: `deepseek-ai/DeepSeek-V4-Flash` (see LiteLLM config). Optional [vllm-router](https://github.com/vllm-project/vllm) on **30000** in non–PD-disaggregation mode: `--worker-urls http://127.0.0.1:8000`.
+vLLM served model name should match LiteLLM upstream: `deepseek-ai/DeepSeek-V4-Flash` (see LiteLLM config). Optional [vllm-router](https://github.com/vllm-project/vllm) on **30000** in non–PD-disaggregation mode: `--worker-urls http://gpu.example.com:8000`.
 
 ## Quick Start
 
@@ -124,7 +124,7 @@ Copy from [.env.example](.env.example). Important groups:
 ```env
 ASR_PROVIDER=sensevoice
 SENSEVOICE_MODE=remote
-SENSEVOICE_API_URL=http://10.27.6.1:8003
+SENSEVOICE_API_URL=http://gpu.example.com:8003
 # MeetMemo slices audio before upload when duration > threshold (see below)
 SENSEVOICE_CHUNK_SECONDS=3600
 SENSEVOICE_REQUEST_TIMEOUT_MAX=7200
@@ -138,7 +138,7 @@ SENSEVOICE_REQUEST_TIMEOUT_MAX=7200
 
 ```env
 DIARIZE_PROVIDER=remote
-DIARIZE_API_URL=http://10.27.6.1:8002
+DIARIZE_API_URL=http://gpu.example.com:8002
 ```
 
 Start diarizer with `PORT=8002` (code default is 8001).
@@ -149,7 +149,7 @@ Start diarizer with `PORT=8002` (code default is 8001).
 LLM_PROVIDER=litellm
 LLM_PROXY_URL=http://<litellm-host>:4000
 LLM_MODEL=vllm/deepseek-v4-flash
-LLM_API_KEY=sk-1234
+LLM_API_KEY=<your-litellm-api-key>
 ```
 
 LiteLLM `litellm_params.model` for vLLM routes should use upstream id `deepseek-ai/DeepSeek-V4-Flash` when vLLM is started with `--served-model-name deepseek-ai/DeepSeek-V4-Flash`.
@@ -167,13 +167,13 @@ Transcripts longer than the threshold use **map-reduce** (chunk → partial summ
 
 ```env
 LDAP_ENABLED=true
-LDAP_SERVER=ldap://dc-t.dltornado2.com:389
-LDAP_BASE_DN=OU=人工智能技术中心,OU=中央研究院,OU=IT,OU=myse,DC=dltornado2,DC=com
-LDAP_DOMAIN=dltornado2.com
+LDAP_SERVER=ldap://dc01.example.com:389
+LDAP_BASE_DN=OU=Users,OU=Departments,DC=example,DC=com
+LDAP_DOMAIN=example.com
 LDAP_USER_SEARCH_FILTER=(sAMAccountName={})
 ```
 
-Users can log in with **short account name** (e.g. `116823`). Test-domain user sync from production: [scripts/ad/README.md](scripts/ad/README.md).
+Users can log in with their **short account name** (e.g. `sample.user`). Replace all example domains, hosts and distinguished names with your own deployment values. For test-domain user sync from a source directory, see [scripts/ad/README.md](scripts/ad/README.md).
 
 ### Punctuation (optional)
 
@@ -245,7 +245,7 @@ meetmemo/
 ├── docker/               # docker-compose.yml
 ├── sensevoice-server/    # Remote ASR service template + README
 ├── diarizer-server/      # Remote diarization service template + README
-└── scripts/ad/           # LDAP OU/user sync (mywind → dltornado2)
+└── scripts/ad/           # LDAP OU/user sync (source domain → test domain)
 ```
 
 ## Troubleshooting
